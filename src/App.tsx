@@ -16,6 +16,8 @@ import Register from "./components/Register";
 import AdminDashboard from "./components/AdminDashboard";
 import StudentDashboard from "./components/StudentDashboard";
 import CoursePlayer from "./components/CoursePlayer";
+import UserDashboard from "./components/UserDashboard";
+import AdvocateDashboard from "./components/AdvocateDashboard";
 
 interface Advocate {
   id: number;
@@ -34,7 +36,7 @@ interface Advocate {
 
 function App() {
   const [currentPage, setCurrentPage] = useState<
-    "home" | "advocate-registration" | "contact" | "education" | "somjhota" | "login" | "register" | "admin" | "student-dashboard" | "course-player"
+    "home" | "advocate-registration" | "contact" | "education" | "somjhota" | "login" | "register" | "admin" | "student-dashboard" | "user-dashboard" | "advocate-dashboard" | "course-player"
   >("home");
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
 
@@ -57,6 +59,10 @@ function App() {
         setCurrentPage("admin");
       } else if (hash === "#student-dashboard") {
         setCurrentPage("student-dashboard");
+      } else if (hash === "#user-dashboard") {
+        setCurrentPage("user-dashboard");
+      } else if (hash === "#advocate-dashboard") {
+        setCurrentPage("advocate-dashboard");
       } else if (hash.startsWith("#course-player")) {
         setCurrentPage("course-player");
       } else {
@@ -206,7 +212,7 @@ function App() {
     );
   }
 
-  if (currentPage === "student-dashboard") {
+  if (currentPage === "student-dashboard" || currentPage === "user-dashboard" || currentPage === "advocate-dashboard") {
     return (
       <LanguageProvider>
         <div className="min-h-screen bg-white">
@@ -216,7 +222,9 @@ function App() {
               window.location.hash = "#advocate-registration";
             }}
           />
-          <StudentDashboard />
+          {currentPage === "student-dashboard" && <StudentDashboard />}
+          {currentPage === "user-dashboard" && <UserDashboard />}
+          {currentPage === "advocate-dashboard" && <AdvocateDashboard />}
         </div>
       </LanguageProvider>
     );

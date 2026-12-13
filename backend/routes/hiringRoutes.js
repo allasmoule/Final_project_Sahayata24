@@ -129,6 +129,10 @@ router.put('/:id/pay', protect, async (req, res) => {
             return res.status(403).json({ message: 'Not authorized to pay for this hiring' });
         }
 
+        if (hiring.paymentStatus === 'paid') {
+            return res.status(400).json({ message: 'This case is already paid' });
+        }
+
         hiring.paymentStatus = 'paid';
         const updatedHiring = await hiring.save();
 

@@ -49,6 +49,15 @@ const userSchema = new mongoose.Schema({
     expertise: {
         type: [String],
     },
+    serviceFee: {
+        type: Number,
+        min: 0,
+        default: 0,
+    },
+    balance: {
+        type: Number,
+        default: 0,
+    },
 }, { timestamps: true });
 
 // Hash password before saving

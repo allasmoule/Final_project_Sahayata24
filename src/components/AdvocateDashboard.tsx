@@ -3,6 +3,25 @@ import axios from 'axios';
 import { Briefcase, User as UserIcon, Settings, DollarSign, CheckCircle, Clock, CreditCard, PieChart as PieChartIcon, Activity } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
+const STATUS_COLORS: Record<string, string> = {
+    pending: '#F59E0B',
+    active: '#3B82F6',
+    completed: '#10B981',
+    cancelled: '#EF4444',
+};
+
+const STATUS_BADGES: Record<string, string> = {
+    pending: 'bg-yellow-100 text-yellow-800',
+    active: 'bg-blue-100 text-blue-800',
+    completed: 'bg-green-100 text-green-800',
+    cancelled: 'bg-red-100 text-red-800',
+};
+
+const formatDate = (value?: string) =>
+    value ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+const sumAmounts = (rows: any[]) => rows.reduce((total, row) => total + row.amount, 0);
+
 const AdvocateDashboard = () => {
     const [hirings, setHirings] = useState<any[]>([]);
     const [withdrawals, setWithdrawals] = useState<any[]>([]);
@@ -15,8 +34,18 @@ const AdvocateDashboard = () => {
         experience: '',
         serviceFee: 0,
         workplace: '',
+        expertise: '',
+        details: '',
+        email: '',
+        image: '',
+        barCouncilId: '',
+        createdAt: '',
         balance: 0
     });
+
+    // Case list filters
+    const [caseSearch, setCaseSearch] = useState('');
+    const [caseStatus, setCaseStatus] = useState('all');
     
     // Withdrawal form state
     const [withdrawAmount, setWithdrawAmount] = useState('');
@@ -33,6 +62,7 @@ const AdvocateDashboard = () => {
                     window.location.hash = '#home';
                     return;
                 }
+
                 const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
                 
                 // Fetch Hirings
@@ -43,19 +73,27 @@ const AdvocateDashboard = () => {
                 const { data: withdrawalData } = await axios.get('http://localhost:5000/api/withdrawals/advocate', config);
                 setWithdrawals(withdrawalData);
 
-                // Fetch current user from localStorage
+                // Fetch current profile and balance
+                const { data: profileData } = await axios.get('http://localhost:5000/api/advocates/profile', config);
                 setProfile({
-                    name: userInfo.name || '',
-                    phone: userInfo.phone || '',
-                    location: userInfo.location || '',
-                    experience: userInfo.experience || '',
-                    serviceFee: userInfo.serviceFee || 0,
-                    workplace: userInfo.workplace || '',
-                    balance: userInfo.balance || 0
+                    name: profileData.name || '',
+                    phone: profileData.phone || '',
+                    location: profileData.location || '',
+                    experience: profileData.experience || '',
+                    serviceFee: profileData.serviceFee || 0,
+                    workplace: profileData.workplace || '',
+                    expertise: (profileData.expertise || []).join(', '),
+                    details: profileData.details || '',
+                    email: profileData.email || '',
+                    image: profileData.image || '',
+                    barCouncilId: profileData.barCouncilId || '',
+                    createdAt: profileData.createdAt || '',
+                    balance: profileData.balance || 0
                 });
 
             } catch (err) {
                 console.error(err);
+                setUpdateMessage('Could not load your dashboard data. Please try again.');
             } finally {
                 setLoading(false);
             }
@@ -83,7 +121,10 @@ const AdvocateDashboard = () => {
             const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
             const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
             
-            const { data } = await axios.put('http://localhost:5000/api/advocates/profile', profile, config);
+            const { data } = await axios.put('http://localhost:5000/api/advocates/profile', {
+                ...profile,
+                expertise: profile.expertise.split(',').map(s => s.trim()).filter(Boolean)
+            }, config);
             
             localStorage.setItem('userInfo', JSON.stringify({ ...userInfo, ...data }));
             setUpdateMessage('Profile updated successfully!');
@@ -131,7 +172,14 @@ const AdvocateDashboard = () => {
 
     if (loading) return <div className="text-center p-12 text-xl">Loading Dashboard...</div>;
 
-    const totalEarnings = hirings.filter(h => h.paymentStatus === 'paid').reduce((acc, curr) => acc + curr.amount, 0);
+    const paidCases = hirings.filter(h => h.paymentStatus === 'paid');
+    const totalEarnings = sumAmounts(paidCases);
+    const totalWithdrawn = sumAmounts(withdrawals.filter(w => w.status === 'completed'));
+    const pendingWithdrawals = sumAmounts(withdrawals.filter(w => w.status === 'pending'));
+    const visibleCases = hirings.filter(h =>
+        (caseStatus === 'all' || h.status === caseStatus) &&
+        `${h.user?.name || ''} ${h.caseDetails}`.toLowerCase().includes(caseSearch.toLowerCase())
+    );
     const activeCases = hirings.filter(h => h.status === 'active').length;
 
     // --- Chart Data Preparation ---
@@ -142,17 +190,22 @@ const AdvocateDashboard = () => {
     
     const pieData = Object.keys(caseStatusCounts).map(status => ({
         name: status.toUpperCase(),
-        value: caseStatusCounts[status]
+        value: caseStatusCounts[status],
+        color: STATUS_COLORS[status]
     }));
-    const COLORS = ['#F59E0B', '#3B82F6', '#10B981', '#EF4444']; // Pending, Active, Completed, Cancelled colors mapped loosely
 
-    // Mock weekly earnings from hirings (real app would group by date)
-    const barData = [
-        { name: 'Week 1', earnings: 0 },
-        { name: 'Week 2', earnings: totalEarnings > 0 ? totalEarnings * 0.3 : 0 },
-        { name: 'Week 3', earnings: totalEarnings > 0 ? totalEarnings * 0.5 : 0 },
-        { name: 'Week 4', earnings: totalEarnings > 0 ? totalEarnings * 0.2 : 0 },
-    ];
+    // Paid fees over the last six months, grouped by the month the case was requested
+    const now = new Date();
+    const barData = Array.from({ length: 6 }, (_, i) => {
+        const month = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+        return {
+            name: month.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }),
+            earnings: sumAmounts(paidCases.filter(h => {
+                const date = new Date(h.createdAt);
+                return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
+            }))
+        };
+    });
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
@@ -181,7 +234,7 @@ const AdvocateDashboard = () => {
             <div className="flex-1 p-8 overflow-y-auto h-screen">
                 
                 {/* Stats Overview */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
                     <div className="bg-white p-6 rounded-xl shadow-sm flex items-center">
                         <div className="bg-blue-100 p-4 rounded-full mr-4"><Briefcase className="text-blue-600" /></div>
                         <div><p className="text-gray-500 text-sm">Total Cases</p><p className="text-2xl font-bold text-gray-900">{hirings.length}</p></div>
@@ -212,7 +265,7 @@ const AdvocateDashboard = () => {
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
                                             <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} fill="#8884d8" paddingAngle={5} dataKey="value">
-                                                {pieData.map((_entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+                                                {pieData.map(entry => <Cell key={entry.name} fill={entry.color} />)}
                                             </Pie>
                                             <Tooltip />
                                             <Legend />
@@ -225,7 +278,7 @@ const AdvocateDashboard = () => {
                         </div>
 
                         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                            <h3 className="text-lg font-bold text-gray-800 mb-6">Recent Earnings</h3>
+                            <h3 className="text-lg font-bold text-gray-800 mb-6">Earnings by Month (৳)</h3>
                             <div className="h-64">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={barData}>
@@ -238,6 +291,30 @@ const AdvocateDashboard = () => {
                                 </ResponsiveContainer>
                             </div>
                         </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-100 lg:col-span-2">
+                            <div className="p-6 border-b flex justify-between items-center">
+                                <h3 className="text-lg font-bold text-gray-800">Recent Cases</h3>
+                                <button onClick={() => setActiveTab('cases')} className="text-sm font-medium text-blue-600 hover:text-blue-800">View all</button>
+                            </div>
+                            <ul className="divide-y divide-gray-100">
+                                {hirings.slice(0, 5).map(hiring => (
+                                    <li key={hiring._id} className="px-6 py-4 flex items-center justify-between gap-4">
+                                        <div className="min-w-0">
+                                            <p className="font-medium text-gray-900">{hiring.user?.name || 'Unknown'}</p>
+                                            <p className="text-sm text-gray-500 truncate">{hiring.caseDetails}</p>
+                                        </div>
+                                        <div className="text-right flex-shrink-0">
+                                            <span className={`px-2 py-1 text-xs rounded-full font-medium ${STATUS_BADGES[hiring.status] || 'bg-gray-100 text-gray-600'}`}>
+                                                {hiring.status.toUpperCase()}
+                                            </span>
+                                            <p className="text-xs text-gray-500 mt-2">{formatDate(hiring.createdAt)}</p>
+                                        </div>
+                                    </li>
+                                ))}
+                                {hirings.length === 0 && <li className="px-6 py-8 text-center text-gray-500 text-sm">No cases yet.</li>}
+                            </ul>
+                        </div>
                     </div>
                 )}
 
@@ -245,13 +322,24 @@ const AdvocateDashboard = () => {
                 {activeTab === 'cases' && (
                     <div className="bg-white rounded-xl shadow-sm overflow-hidden">
                         <div className="p-6 border-b">
-                            <h3 className="text-lg font-bold text-gray-900">Client Requests & Cases</h3>
+                            <h3 className="text-lg font-bold text-gray-900 mb-4">Client Requests & Cases</h3>
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <input type="text" aria-label="Search cases" placeholder="Search by client or case..." value={caseSearch} onChange={e => setCaseSearch(e.target.value)} className="flex-1 p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                                <select aria-label="Filter by status" value={caseStatus} onChange={e => setCaseStatus(e.target.value)} className="p-2 border rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="all">All statuses</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="active">Active</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full">
                                 <thead className="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     <tr>
                                         <th className="px-6 py-4">Client Name</th>
+                                        <th className="px-6 py-4">Date</th>
                                         <th className="px-6 py-4">Required Service</th>
                                         <th className="px-6 py-4">Fee (৳)</th>
                                         <th className="px-6 py-4">Job Status</th>
@@ -260,23 +348,21 @@ const AdvocateDashboard = () => {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-200">
-                                    {hirings.map(hiring => (
+                                    {visibleCases.map(hiring => (
                                         <tr key={hiring._id} className="hover:bg-gray-50">
                                             <td className="px-6 py-4">
                                                 <div className="font-medium text-gray-900">{hiring.user?.name || 'Unknown'}</div>
                                                 <div className="text-xs text-gray-500">{hiring.user?.phone}</div>
+                                                <div className="text-xs text-gray-500">{hiring.user?.email}</div>
+                                                <div className="text-xs text-gray-500">{hiring.user?.location}</div>
                                             </td>
+                                            <td className="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">{formatDate(hiring.createdAt)}</td>
                                             <td className="px-6 py-4">
-                                                <p className="text-sm text-gray-700 line-clamp-2 max-w-xs">{hiring.caseDetails}</p>
+                                                <p className="text-sm text-gray-700 max-w-xs">{hiring.caseDetails}</p>
                                             </td>
                                             <td className="px-6 py-4 font-semibold text-gray-900">{hiring.amount}</td>
                                             <td className="px-6 py-4">
-                                                <span className={`px-2 py-1 text-xs rounded-full font-medium ${
-                                                    hiring.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                    hiring.status === 'active' ? 'bg-blue-100 text-blue-800' :
-                                                    hiring.status === 'completed' ? 'bg-green-100 text-green-800' :
-                                                    'bg-red-100 text-red-800'
-                                                }`}>
+                                                <span className={`px-2 py-1 text-xs rounded-full font-medium ${STATUS_BADGES[hiring.status] || 'bg-gray-100 text-gray-600'}`}>
                                                     {hiring.status.toUpperCase()}
                                                 </span>
                                             </td>
@@ -299,10 +385,10 @@ const AdvocateDashboard = () => {
                                             </td>
                                         </tr>
                                     ))}
-                                    {hirings.length === 0 && (
+                                    {visibleCases.length === 0 && (
                                         <tr>
-                                            <td colSpan={6} className="px-6 py-8 text-center text-gray-500 text-sm">
-                                                No clients or cases found. Check back later!
+                                            <td colSpan={7} className="px-6 py-8 text-center text-gray-500 text-sm">
+                                                No clients or cases found.
                                             </td>
                                         </tr>
                                     )}
@@ -320,6 +406,10 @@ const AdvocateDashboard = () => {
                             <div className="bg-gray-50 p-4 rounded-lg mb-6 border border-gray-100">
                                 <p className="text-sm text-gray-500 mb-1">Available for withdrawal</p>
                                 <p className="text-3xl font-bold text-green-600">৳{profile.balance}</p>
+                                <div className="flex justify-between text-sm text-gray-600 mt-3 pt-3 border-t">
+                                    <span>Withdrawn: ৳{totalWithdrawn}</span>
+                                    <span>Pending: ৳{pendingWithdrawals}</span>
+                                </div>
                             </div>
                             
                             <form onSubmit={handleWithdrawalRequest} className="space-y-4">
@@ -364,7 +454,7 @@ const AdvocateDashboard = () => {
                                     <tbody className="divide-y divide-gray-100 font-medium">
                                         {withdrawals.map(w => (
                                             <tr key={w._id} className="hover:bg-gray-50">
-                                                <td className="px-6 py-4 text-gray-600 text-sm">{new Date(w.createdAt).toLocaleDateString()}</td>
+                                                <td className="px-6 py-4 text-gray-600 text-sm">{formatDate(w.createdAt)}</td>
                                                 <td className="px-6 py-4 font-bold text-gray-900">- {w.amount}</td>
                                                 <td className="px-6 py-4">
                                                     <div className="text-gray-900 text-sm font-bold">{w.method}</div>
@@ -388,6 +478,39 @@ const AdvocateDashboard = () => {
                                 </table>
                             </div>
                         </div>
+
+                        <div className="lg:col-span-3 border rounded-xl shadow-sm bg-white overflow-hidden">
+                            <div className="p-6 border-b bg-gray-50">
+                                <h3 className="text-lg font-bold text-gray-900">Payments Received</h3>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full">
+                                    <thead className="bg-white border-b text-left text-xs font-semibold text-gray-500 uppercase">
+                                        <tr>
+                                            <th className="px-6 py-4">Case Date</th>
+                                            <th className="px-6 py-4">Client</th>
+                                            <th className="px-6 py-4">Case</th>
+                                            <th className="px-6 py-4">Amount (৳)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100 text-sm">
+                                        {paidCases.map(h => (
+                                            <tr key={h._id} className="hover:bg-gray-50">
+                                                <td className="px-6 py-4 text-gray-600 whitespace-nowrap">{formatDate(h.createdAt)}</td>
+                                                <td className="px-6 py-4 font-medium text-gray-900">{h.user?.name || 'Unknown'}</td>
+                                                <td className="px-6 py-4 text-gray-700">{h.caseDetails}</td>
+                                                <td className="px-6 py-4 font-bold text-green-600">+ {h.amount}</td>
+                                            </tr>
+                                        ))}
+                                        {paidCases.length === 0 && (
+                                            <tr>
+                                                <td colSpan={4} className="px-6 py-8 text-center text-gray-500">No payments received yet.</td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -395,6 +518,15 @@ const AdvocateDashboard = () => {
                 {activeTab === 'profile' && (
                     <div className="bg-white rounded-xl shadow-sm p-8 max-w-2xl">
                         <h3 className="text-lg font-bold text-gray-900 mb-6">Profile & Service Settings</h3>
+                        <div className="flex items-center gap-4 mb-8 p-4 bg-gray-50 rounded-lg">
+                            {profile.image && <img src={profile.image} alt="" className="w-20 h-20 rounded-full object-cover border" />}
+                            <div className="text-sm text-gray-600 space-y-1">
+                                <p className="text-lg font-bold text-gray-900">{profile.name}</p>
+                                <p>{profile.email}</p>
+                                <p>Bar Council ID: {profile.barCouncilId || '—'}</p>
+                                <p>Member since: {formatDate(profile.createdAt)}</p>
+                            </div>
+                        </div>
                         <form onSubmit={handleProfileUpdate} className="space-y-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
@@ -422,6 +554,21 @@ const AdvocateDashboard = () => {
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Experience (Years)</label>
                                 <input type="text" value={profile.experience} onChange={e => setProfile({...profile, experience: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                            </div>
+
+                            <div>
+                                <label htmlFor="adv-workplace" className="block text-sm font-medium text-gray-700 mb-1">Workplace / Court</label>
+                                <input id="adv-workplace" type="text" value={profile.workplace} onChange={e => setProfile({...profile, workplace: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                            </div>
+
+                            <div>
+                                <label htmlFor="adv-expertise" className="block text-sm font-medium text-gray-700 mb-1">Expertise (comma separated)</label>
+                                <input id="adv-expertise" type="text" value={profile.expertise} onChange={e => setProfile({...profile, expertise: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                            </div>
+
+                            <div>
+                                <label htmlFor="adv-details" className="block text-sm font-medium text-gray-700 mb-1">About</label>
+                                <textarea id="adv-details" rows={3} value={profile.details} onChange={e => setProfile({...profile, details: e.target.value})} className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                             </div>
 
                             <button type="submit" className="w-full bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700 transition flex items-center justify-center">
