@@ -10,11 +10,11 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 const API_BASE = 'http://localhost:5000/api';
-const DB_KEY = 'demoDb.v2';
+const DB_KEY = 'demoDb.v3';
 const DAY = 86400000;
 
 type Row = Record<string, any>;
-type Collection = 'users' | 'courses' | 'orders' | 'coupons' | 'hirings' | 'withdrawals';
+type Collection = 'users' | 'courses' | 'orders' | 'coupons' | 'hirings' | 'withdrawals' | 'somjhota';
 type DemoDb = Record<Collection, Row[]>;
 
 const getUserInfo = () => {
@@ -102,6 +102,42 @@ const createSeed = (): DemoDb => {
             { _id: seedId('f1', 10), user: u(3), advocate: ADVOCATE, caseDetails: 'Drafting and registering a sale deed for a flat.', status: 'completed', amount: 5000, paymentStatus: 'paid', createdAt: daysAgo(70) },
             { _id: seedId('f1', 11), user: u(5), advocate: ADVOCATE, caseDetails: 'Legal notice to a tenant for unpaid rent.', status: 'active', amount: 3500, paymentStatus: 'paid', createdAt: daysAgo(8) },
             { _id: seedId('f1', 12), user: u(4), advocate: ADVOCATE, caseDetails: 'Consultation on maintenance after separation.', status: 'pending', amount: 2500, paymentStatus: 'pending', createdAt: daysAgo(3) },
+        ],
+        somjhota: [
+            {
+                _id: seedId('91', 1), createdBy: USER, status: 'approved', disputeType: 'dispute.neighbor', preferredTime: 'Friday, 4 PM',
+                party1Name: 'Demo User', party1Email: 'demo@sahayata24.com', party1Phone: '01700-000002',
+                party2Name: 'Rafiqul Islam', party2Email: 'rafiq@example.com', party2Phone: '01700-000009',
+                description: 'Disagreement over a shared boundary wall and who pays for its repair.',
+                messages: [
+                    { _id: seedId('92', 1), senderName: 'Demo User', senderEmail: 'demo@sahayata24.com', text: 'I suggest we split the repair cost equally.', createdAt: daysAgo(5) },
+                    { _id: seedId('92', 2), senderName: 'Rafiqul Islam', senderEmail: 'rafiq@example.com', text: 'That is fine if the wall stays on the surveyed line.', createdAt: daysAgo(4) },
+                ],
+                createdAt: daysAgo(9),
+            },
+            {
+                _id: seedId('91', 2), createdBy: USER, status: 'pending', disputeType: 'dispute.contract', preferredTime: 'Any weekday morning',
+                party1Name: 'Demo User', party1Email: 'demo@sahayata24.com', party1Phone: '01700-000002',
+                party2Name: 'Karim Ahmed', party2Email: 'karim@example.com', party2Phone: '01700-000007',
+                description: 'A shop renovation was left unfinished after the advance payment.',
+                messages: [],
+                createdAt: daysAgo(2),
+            },
+            {
+                _id: seedId('91', 3), createdBy: u(4), status: 'completed', disputeType: 'dispute.property', preferredTime: 'Saturday, 11 AM',
+                party1Name: 'Nusrat Jahan', party1Email: 'nusrat@example.com', party1Phone: '01700-000008',
+                party2Name: 'Demo User', party2Email: 'demo@sahayata24.com', party2Phone: '01700-000002',
+                description: 'Return of the security deposit after the end of a flat rental.',
+                messages: [
+                    { _id: seedId('92', 3), senderName: 'Nusrat Jahan', senderEmail: 'nusrat@example.com', text: 'I have received the deposit. Thank you.', createdAt: daysAgo(30) },
+                ],
+                legalDocument: {
+                    title: 'PROPERTY SETTLEMENT AGREEMENT',
+                    content: 'Party 1: Nusrat Jahan\nParty 2: Demo User\n\nParty 2 returns the full security deposit to Party 1. Both parties agree that no further claim remains.',
+                    generatedAt: daysAgo(31),
+                },
+                createdAt: daysAgo(45),
+            },
         ],
         withdrawals: [
             { _id: seedId('b1', 1), advocate: ADVOCATE, amount: 1500, method: 'bKash', accountNumber: '01700-000003', status: 'pending', createdAt: daysAgo(1) },
@@ -317,6 +353,35 @@ const handle = (db: DemoDb, method: string, path: string, body: Row): unknown =>
             if (advocate) advocate.balance = (advocate.balance || 0) + withdrawal.amount;
         }
         return Object.assign(withdrawal, { status: body.status });
+    }
+
+    // Somjhota (mediation)
+    if (resource === 'somjhota') {
+        const { name, email } = getUserInfo();
+        const isParty = (app: Row) => app.createdBy === meId || app.party1Email === email || app.party2Email === email;
+
+        if (route === 'GET /somjhota/my') return newestFirst(db.somjhota.filter(isParty));
+        if (route === 'GET /somjhota') {
+            adminOnly();
+            return newestFirst(join(db.somjhota, 'createdBy', 'users'));
+        }
+        if (route === 'POST /somjhota') return add('somjhota', { ...body, createdBy: meId, status: 'pending', messages: [] });
+
+        const application = find('somjhota', id, 'Application');
+        if (method === 'PUT' && action === 'status') {
+            adminOnly();
+            return Object.assign(application, { status: body.status || application.status });
+        }
+        if (!isParty(application)) throw new DemoError(403, 'Not authorized for this application');
+        if (method === 'POST' && action === 'messages') {
+            if (application.status !== 'approved') throw new DemoError(400, 'Chat is only available for approved applications');
+            application.messages.push({ _id: newId(), senderName: name, senderEmail: email, text: body.text, createdAt: new Date().toISOString() });
+            return application;
+        }
+        if (method === 'PUT' && action === 'document') {
+            application.legalDocument = { title: body.title, content: body.content, generatedAt: new Date().toISOString() };
+            return application;
+        }
     }
 
     throw new DemoError(404, 'This feature is not available in demo mode');

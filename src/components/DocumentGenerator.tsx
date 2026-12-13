@@ -97,7 +97,7 @@ Date: ________________                  Date: ________________
             const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
             const config = { headers: { Authorization: `Bearer ${userInfo.token}`, 'Content-Type': 'application/json' } };
             
-            const { data } = await axios.put(`/api/somjhota/${application._id}/document`, {
+            const { data } = await axios.put(`http://localhost:5000/api/somjhota/${application._id}/document`, {
                 title,
                 content
             }, config);

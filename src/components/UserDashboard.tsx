@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { User, Shield, CreditCard, CheckCircle, PieChart as PieChartIcon, Activity } from 'lucide-react';
+import { User, Shield, CreditCard, CheckCircle, PieChart as PieChartIcon, Activity, Scale } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import UserSomjhota from './UserSomjhota';
 
 const UserDashboard = () => {
     const [hirings, setHirings] = useState<any[]>([]);
@@ -84,6 +85,12 @@ const UserDashboard = () => {
                         className={`w-full text-left px-4 py-3 rounded-lg flex items-center transition-colors ${activeTab === 'advocates' ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-100'}`}
                     >
                         <Shield className="w-5 h-5 mr-3" /> Hired Advocates
+                    </button>
+                    <button 
+                        onClick={() => setActiveTab('somjhota')}
+                        className={`w-full text-left px-4 py-3 rounded-lg flex items-center transition-colors ${activeTab === 'somjhota' ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-100'}`}
+                    >
+                        <Scale className="w-5 h-5 mr-3" /> Somjhota (সমঝোতা)
                     </button>
                     <button 
                         onClick={() => setActiveTab('details')}
@@ -207,6 +214,8 @@ const UserDashboard = () => {
                         )}
                     </div>
                 )}
+
+                {activeTab === 'somjhota' && <UserSomjhota />}
 
                 {activeTab === 'details' && (
                     <div className="bg-white rounded-xl shadow-sm p-8 max-w-2xl">

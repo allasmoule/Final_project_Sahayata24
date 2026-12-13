@@ -4,10 +4,11 @@ import UserManagement from './admin/UserManagement';
 import CourseManagement from './admin/CourseManagement';
 import OrderManagement from './admin/OrderManagement';
 import CouponManagement from './admin/CouponManagement';
-import { LayoutDashboard, Users, BookOpen, ShoppingCart, Tag } from 'lucide-react';
+import SomjhotaManagement from './admin/SomjhotaManagement';
+import { LayoutDashboard, Users, BookOpen, ShoppingCart, Tag, Scale } from 'lucide-react';
 
 const AdminDashboard = () => {
-    const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'courses' | 'orders' | 'coupons'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'courses' | 'orders' | 'coupons' | 'somjhota'>('overview');
 
     return (
         <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
@@ -21,33 +22,39 @@ const AdminDashboard = () => {
                         <nav className="flex -mb-px" aria-label="Tabs">
                             <button
                                 onClick={() => setActiveTab('overview')}
-                                className={`w-1/5 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'overview' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                                className={`flex-1 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'overview' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                             >
                                 <LayoutDashboard className="w-5 h-5 mr-2" /> Overview
                             </button>
                             <button
                                 onClick={() => setActiveTab('users')}
-                                className={`w-1/5 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'users' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                                className={`flex-1 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'users' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                             >
                                 <Users className="w-5 h-5 mr-2" /> Users
                             </button>
                             <button
                                 onClick={() => setActiveTab('courses')}
-                                className={`w-1/5 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'courses' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                                className={`flex-1 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'courses' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                             >
                                 <BookOpen className="w-5 h-5 mr-2" /> Courses
                             </button>
                             <button
                                 onClick={() => setActiveTab('orders')}
-                                className={`w-1/5 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'orders' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                                className={`flex-1 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'orders' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                             >
                                 <ShoppingCart className="w-5 h-5 mr-2" /> Purchases
                             </button>
                             <button
                                 onClick={() => setActiveTab('coupons')}
-                                className={`w-1/5 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'coupons' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                                className={`flex-1 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'coupons' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                             >
                                 <Tag className="w-5 h-5 mr-2" /> Coupons
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('somjhota')}
+                                className={`flex-1 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center ${activeTab === 'somjhota' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                            >
+                                <Scale className="w-5 h-5 mr-2" /> Somjhota
                             </button>
                         </nav>
                     </div>
@@ -59,6 +66,7 @@ const AdminDashboard = () => {
                     {activeTab === 'courses' && <CourseManagement />}
                     {activeTab === 'orders' && <OrderManagement />}
                     {activeTab === 'coupons' && <CouponManagement />}
+                    {activeTab === 'somjhota' && <SomjhotaManagement />}
                 </div>
 
             </div>

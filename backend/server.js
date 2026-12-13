@@ -10,6 +10,7 @@ import orderRoutes from './routes/orderRoutes.js';
 import couponRoutes from './routes/couponRoutes.js';
 import hiringRoutes from './routes/hiringRoutes.js';
 import withdrawalRoutes from './routes/withdrawalRoutes.js';
+import somjhotaRoutes from './routes/somjhotaRoutes.js';
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/hirings', hiringRoutes);
 app.use('/api/withdrawals', withdrawalRoutes);
+app.use('/api/somjhota', somjhotaRoutes);
 
 // Database connection
 const PORT = process.env.PORT || 5000;

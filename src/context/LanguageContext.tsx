@@ -768,6 +768,14 @@ const translations: Record<string, Record<Language, string>> = {
   "dispute.other": { bn: "অন্যান্য", en: "Other" },
 
   // Success Messages
+  "somjhota.loginRequired": {
+    bn: "আবেদন করতে আগে লগইন করুন।",
+    en: "Please log in before applying.",
+  },
+  "somjhota.submitFailed": {
+    bn: "আবেদন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।",
+    en: "Your application could not be submitted. Please try again.",
+  },
   "somjhota.successTitle": { bn: "আবেদন সফল!", en: "Application Successful!" },
   "somjhota.successMessage": {
     bn: "আপনার সমঝোতার আবেদন গ্রহণ করা হয়েছে। আমাদের বিশেষজ্ঞ টিম শীঘ্রই উভয় পক্ষের সাথে যোগাযোগ করবে।",
