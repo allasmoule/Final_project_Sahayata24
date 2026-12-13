@@ -158,7 +158,7 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
                     {panel.label}
                   </a>
                 )}
-                {userInfo.role !== 'admin' && (
+                {!['admin', 'advocate'].includes(userInfo.role) && (
                   <a
                     href="#student-dashboard"
                     onClick={() => handleNavClick("student-dashboard")}
@@ -310,7 +310,7 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
                       {panel.label}
                     </a>
                   )}
-                  {userInfo.role !== 'admin' && (
+                  {!['admin', 'advocate'].includes(userInfo.role) && (
                     <a
                       href="#student-dashboard"
                       onClick={() => handleNavClick("student-dashboard")}
