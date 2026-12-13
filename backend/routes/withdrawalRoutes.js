@@ -14,7 +14,12 @@ router.post('/', protect, async (req, res) => {
             return res.status(403).json({ message: 'Not authorized as an advocate' });
         }
 
-        const { amount, method, accountNumber } = req.body;
+        const { method, accountNumber } = req.body;
+        const amount = Number(req.body.amount);
+        if (!(amount > 0)) {
+            return res.status(400).json({ message: 'Invalid amount' });
+        }
+
         const advocate = await User.findById(req.user._id);
 
         if (!advocate || advocate.balance < amount) {
@@ -27,7 +32,7 @@ router.post('/', protect, async (req, res) => {
 
         const withdrawal = new Withdrawal({
             advocate: req.user._id,
-            amount: Number(amount),
+            amount,
             method,
             accountNumber,
             status: 'pending'

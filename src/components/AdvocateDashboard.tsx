@@ -34,62 +34,6 @@ const AdvocateDashboard = () => {
                     return;
                 }
 
-                const loadDemoData = () => {
-                    setHirings([
-                        {
-                            _id: 'demo-hire-1',
-                            user: { name: 'Karim Ahmed', email: 'karim@example.com', phone: '01711-000111' },
-                            caseType: 'Property Dispute',
-                            description: 'Need legal consultation regarding land boundary documentation.',
-                            status: 'pending',
-                            fee: 3500,
-                            createdAt: new Date().toISOString(),
-                        },
-                        {
-                            _id: 'demo-hire-2',
-                            user: { name: 'Nusrat Jahan', email: 'nusrat@example.com', phone: '01812-222333' },
-                            caseType: 'Family Law',
-                            description: 'Assistance with marriage registration and affidavit.',
-                            status: 'accepted',
-                            fee: 2500,
-                            createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-                        },
-                        {
-                            _id: 'demo-hire-3',
-                            user: { name: 'Rafiqul Islam', email: 'rafiq@example.com', phone: '01913-444555' },
-                            caseType: 'Corporate / Contract',
-                            description: 'Reviewing partnership agreement for a small business.',
-                            status: 'completed',
-                            fee: 5000,
-                            createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-                        },
-                    ]);
-                    setWithdrawals([
-                        {
-                            _id: 'demo-wd-1',
-                            amount: 4000,
-                            method: 'bKash',
-                            accountNumber: '01700-123456',
-                            status: 'completed',
-                            createdAt: new Date(Date.now() - 86400000 * 4).toISOString(),
-                        },
-                    ]);
-                    setProfile({
-                        name: userInfo.name || 'Demo Advocate',
-                        phone: userInfo.phone || '01700-123456',
-                        location: userInfo.location || 'Dhaka, Bangladesh',
-                        experience: userInfo.experience || '7 Years',
-                        serviceFee: userInfo.serviceFee || 2500,
-                        workplace: userInfo.workplace || 'Dhaka Judge Court',
-                        balance: userInfo.balance ?? 8500,
-                    });
-                };
-
-                if (String(userInfo.token).startsWith('demo-token-')) {
-                    loadDemoData();
-                    return;
-                }
-
                 const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
                 
                 // Fetch Hirings
@@ -100,29 +44,21 @@ const AdvocateDashboard = () => {
                 const { data: withdrawalData } = await axios.get('http://localhost:5000/api/withdrawals/advocate', config);
                 setWithdrawals(withdrawalData);
 
-                // Fetch current user from localStorage
+                // Fetch current profile and balance
+                const { data: profileData } = await axios.get('http://localhost:5000/api/advocates/profile', config);
                 setProfile({
-                    name: userInfo.name || '',
-                    phone: userInfo.phone || '',
-                    location: userInfo.location || '',
-                    experience: userInfo.experience || '',
-                    serviceFee: userInfo.serviceFee || 0,
-                    workplace: userInfo.workplace || '',
-                    balance: userInfo.balance || 0
+                    name: profileData.name || '',
+                    phone: profileData.phone || '',
+                    location: profileData.location || '',
+                    experience: profileData.experience || '',
+                    serviceFee: profileData.serviceFee || 0,
+                    workplace: profileData.workplace || '',
+                    balance: profileData.balance || 0
                 });
 
             } catch (err) {
                 console.error(err);
-                const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-                setProfile({
-                    name: userInfo.name || 'Demo Advocate',
-                    phone: userInfo.phone || '01700-123456',
-                    location: userInfo.location || 'Dhaka, Bangladesh',
-                    experience: userInfo.experience || '7 Years',
-                    serviceFee: userInfo.serviceFee || 2500,
-                    workplace: userInfo.workplace || 'Dhaka Judge Court',
-                    balance: userInfo.balance ?? 8500,
-                });
+                setUpdateMessage('Could not load your dashboard data. Please try again.');
             } finally {
                 setLoading(false);
             }
@@ -133,12 +69,6 @@ const AdvocateDashboard = () => {
     const handleStatusUpdate = async (id: string, status: string) => {
         try {
             const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-            if (String(userInfo.token).startsWith('demo-token-')) {
-                setHirings((prev) => prev.map((h) => (h._id === id ? { ...h, status } : h)));
-                setUpdateMessage(`Case status updated to ${status}`);
-                setTimeout(() => setUpdateMessage(''), 3000);
-                return;
-            }
             const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
             
             await axios.put(`http://localhost:5000/api/hirings/${id}/status`, { status }, config);
@@ -154,12 +84,6 @@ const AdvocateDashboard = () => {
         e.preventDefault();
         try {
             const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-            if (String(userInfo.token).startsWith('demo-token-')) {
-                localStorage.setItem('userInfo', JSON.stringify({ ...userInfo, ...profile }));
-                setUpdateMessage('Profile updated successfully!');
-                setTimeout(() => setUpdateMessage(''), 3000);
-                return;
-            }
             const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
             
             const { data } = await axios.put('http://localhost:5000/api/advocates/profile', profile, config);
@@ -182,27 +106,6 @@ const AdvocateDashboard = () => {
 
         try {
             const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-            if (String(userInfo.token).startsWith('demo-token-')) {
-                const amountNum = Number(withdrawAmount);
-                const newWithdrawal = {
-                    _id: `demo-wd-${Date.now()}`,
-                    amount: amountNum,
-                    method: withdrawMethod,
-                    accountNumber: withdrawAccount,
-                    status: 'pending',
-                    createdAt: new Date().toISOString(),
-                };
-                setWithdrawals((prev) => [newWithdrawal, ...prev]);
-                const newBalance = profile.balance - amountNum;
-                setProfile((prev) => ({ ...prev, balance: newBalance }));
-                localStorage.setItem('userInfo', JSON.stringify({ ...userInfo, balance: newBalance }));
-                setWithdrawAmount('');
-                setWithdrawMethod('');
-                setWithdrawAccount('');
-                setUpdateMessage('Withdrawal request submitted!');
-                setTimeout(() => setUpdateMessage(''), 3000);
-                return;
-            }
             const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
             
             const { data } = await axios.post('http://localhost:5000/api/withdrawals', {

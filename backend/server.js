@@ -8,6 +8,8 @@ import advocatesRoutes from './routes/advocates.js';
 import courseRoutes from './routes/courseRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import couponRoutes from './routes/couponRoutes.js';
+import hiringRoutes from './routes/hiringRoutes.js';
+import withdrawalRoutes from './routes/withdrawalRoutes.js';
 
 const app = express();
 
@@ -23,6 +25,8 @@ app.use('/api/advocates', advocatesRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/coupons', couponRoutes);
+app.use('/api/hirings', hiringRoutes);
+app.use('/api/withdrawals', withdrawalRoutes);
 
 // Database connection
 const PORT = process.env.PORT || 5000;

@@ -19,6 +19,10 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
     }
   }, []);
 
+  // Users and advocates have their own panel besides "My Courses"
+  const panelRoute =
+    userInfo?.role === "advocate" ? "advocate-dashboard" : userInfo?.role === "user" ? "user-dashboard" : null;
+
   // Track active route based on hash
   useEffect(() => {
     const handleHashChange = () => {
@@ -143,6 +147,15 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
                     className={navLinkClass("admin")}
                   >
                     Admin Panel
+                  </a>
+                )}
+                {panelRoute && (
+                  <a
+                    href={`#${panelRoute}`}
+                    onClick={() => handleNavClick(panelRoute)}
+                    className={navLinkClass(panelRoute)}
+                  >
+                    My Panel
                   </a>
                 )}
                 {userInfo.role !== 'admin' && (
@@ -286,6 +299,15 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
                       className={mobileNavLinkClass("admin")}
                     >
                       Admin Panel
+                    </a>
+                  )}
+                  {panelRoute && (
+                    <a
+                      href={`#${panelRoute}`}
+                      onClick={() => handleNavClick(panelRoute)}
+                      className={mobileNavLinkClass(panelRoute)}
+                    >
+                      My Panel
                     </a>
                   )}
                   {userInfo.role !== 'admin' && (
