@@ -37,7 +37,7 @@ router.put('/profile', protect, async (req, res) => {
             return res.status(403).json({ message: 'Not authorized as an advocate' });
         }
 
-        for (const field of ['name', 'phone', 'location', 'workplace', 'serviceFee']) {
+        for (const field of ['name', 'phone', 'location', 'workplace', 'serviceFee', 'expertise', 'details']) {
             if (req.body[field] !== undefined) req.user[field] = req.body[field];
         }
         // The form sends an empty string when no experience is set

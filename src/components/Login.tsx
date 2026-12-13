@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { getPanel } from '../utils/panel';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -15,7 +16,7 @@ const Login = () => {
             });
 
             localStorage.setItem('userInfo', JSON.stringify(data));
-            window.location.hash = '#home';
+            window.location.hash = `#${getPanel(data.role)?.route || 'home'}`;
             window.location.reload();
         } catch (err: any) {
             setError(err.response?.data?.message || 'Login failed');
@@ -55,7 +56,7 @@ const Login = () => {
         };
 
         localStorage.setItem('userInfo', JSON.stringify(demoUsers[role]));
-        window.location.hash = '#home';
+        window.location.hash = `#${getPanel(role)?.route || 'home'}`;
         window.location.reload();
     };
 

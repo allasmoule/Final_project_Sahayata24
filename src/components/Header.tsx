@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Menu, X, Phone, MessageCircle, Globe } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { getPanel } from "../utils/panel";
 
 interface HeaderProps {
   onAdvocateRegister?: () => void;
@@ -20,8 +21,7 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
   }, []);
 
   // Users and advocates have their own panel besides "My Courses"
-  const panelRoute =
-    userInfo?.role === "advocate" ? "advocate-dashboard" : userInfo?.role === "user" ? "user-dashboard" : null;
+  const panel = ["advocate", "user"].includes(userInfo?.role) ? getPanel(userInfo.role) : undefined;
 
   // Track active route based on hash
   useEffect(() => {
@@ -149,13 +149,13 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
                     Admin Panel
                   </a>
                 )}
-                {panelRoute && (
+                {panel && (
                   <a
-                    href={`#${panelRoute}`}
-                    onClick={() => handleNavClick(panelRoute)}
-                    className={navLinkClass(panelRoute)}
+                    href={`#${panel.route}`}
+                    onClick={() => handleNavClick(panel.route)}
+                    className={navLinkClass(panel.route)}
                   >
-                    My Panel
+                    {panel.label}
                   </a>
                 )}
                 {userInfo.role !== 'admin' && (
@@ -167,7 +167,7 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
                     My Courses
                   </a>
                 )}
-                <span className="text-sm font-medium text-gray-700">Hi, {userInfo.name}</span>
+                <span className={`text-sm font-medium text-gray-700 ${panel ? "hidden 2xl:inline" : ""}`}>Hi, {userInfo.name}</span>
                 <button
                   onClick={() => {
                     localStorage.removeItem("userInfo");
@@ -301,13 +301,13 @@ const Header: React.FC<HeaderProps> = ({ onAdvocateRegister }) => {
                       Admin Panel
                     </a>
                   )}
-                  {panelRoute && (
+                  {panel && (
                     <a
-                      href={`#${panelRoute}`}
-                      onClick={() => handleNavClick(panelRoute)}
-                      className={mobileNavLinkClass(panelRoute)}
+                      href={`#${panel.route}`}
+                      onClick={() => handleNavClick(panel.route)}
+                      className={mobileNavLinkClass(panel.route)}
                     >
-                      My Panel
+                      {panel.label}
                     </a>
                   )}
                   {userInfo.role !== 'admin' && (

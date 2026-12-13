@@ -10,7 +10,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 const API_BASE = 'http://localhost:5000/api';
-const DB_KEY = 'demoDb.v1';
+const DB_KEY = 'demoDb.v2';
 const DAY = 86400000;
 
 type Row = Record<string, any>;
@@ -62,13 +62,13 @@ const createSeed = (): DemoDb => {
         users: [
             { _id: ADMIN, role: 'admin', name: 'Demo Admin', email: 'admin@sahayata24.com', phone: '01700-000001', location: 'Dhaka', image: avatar('DA', '#7c3aed'), createdAt: daysAgo(200) },
             { _id: USER, role: 'user', name: 'Demo User', email: 'demo@sahayata24.com', phone: '01700-000002', location: 'Dhaka', image: avatar('DU', '#475569'), createdAt: daysAgo(90) },
-            { _id: ADVOCATE, role: 'advocate', name: 'Demo Advocate', email: 'advocate@sahayata24.com', phone: '01700-000003', location: 'Dhaka', image: avatar('DA', '#2563eb'), workplace: 'Dhaka Judge Court', barCouncilId: 'DEMO-1001', experience: 7, expertise: ['Property Law', 'Family Law'], serviceFee: 2500, balance: 8500, createdAt: daysAgo(150) },
+            { _id: ADVOCATE, role: 'advocate', name: 'Demo Advocate', email: 'advocate@sahayata24.com', phone: '01700-000003', location: 'Dhaka', image: avatar('DA', '#2563eb'), workplace: 'Dhaka Judge Court', barCouncilId: 'DEMO-1001', experience: 7, expertise: ['Property Law', 'Family Law'], details: 'Handles land, property and family matters in the Dhaka courts.', serviceFee: 2500, balance: 8500, createdAt: daysAgo(240) },
             { _id: STUDENT, role: 'student', name: 'Demo Student', email: 'student@sahayata24.com', phone: '01700-000004', location: 'Rajshahi', image: avatar('DS', '#059669'), createdAt: daysAgo(60) },
             { _id: u(1), role: 'advocate', name: 'Farhana Rahman', email: 'farhana@example.com', phone: '01700-000005', location: 'Chattogram', image: avatar('FR', '#db2777'), workplace: 'Chattogram Court', barCouncilId: 'DEMO-1002', experience: 12, expertise: ['Criminal Law'], serviceFee: 4000, balance: 12000, createdAt: daysAgo(140) },
             { _id: u(2), role: 'advocate', name: 'Tanvir Hasan', email: 'tanvir@example.com', phone: '01700-000006', location: 'Sylhet', image: avatar('TH', '#0891b2'), workplace: 'Sylhet Judge Court', barCouncilId: 'DEMO-1003', experience: 5, expertise: ['Corporate Law', 'Contracts'], serviceFee: 5000, balance: 3000, createdAt: daysAgo(80) },
-            { _id: u(3), role: 'user', name: 'Karim Ahmed', email: 'karim@example.com', phone: '01700-000007', location: 'Dhaka', image: avatar('KA', '#b45309'), createdAt: daysAgo(45) },
-            { _id: u(4), role: 'user', name: 'Nusrat Jahan', email: 'nusrat@example.com', phone: '01700-000008', location: 'Khulna', image: avatar('NJ', '#be123c'), createdAt: daysAgo(30) },
-            { _id: u(5), role: 'user', name: 'Rafiqul Islam', email: 'rafiq@example.com', phone: '01700-000009', location: 'Barishal', image: avatar('RI', '#4d7c0f'), createdAt: daysAgo(25) },
+            { _id: u(3), role: 'user', name: 'Karim Ahmed', email: 'karim@example.com', phone: '01700-000007', location: 'Dhaka', image: avatar('KA', '#b45309'), createdAt: daysAgo(200) },
+            { _id: u(4), role: 'user', name: 'Nusrat Jahan', email: 'nusrat@example.com', phone: '01700-000008', location: 'Khulna', image: avatar('NJ', '#be123c'), createdAt: daysAgo(190) },
+            { _id: u(5), role: 'user', name: 'Rafiqul Islam', email: 'rafiq@example.com', phone: '01700-000009', location: 'Barishal', image: avatar('RI', '#4d7c0f'), createdAt: daysAgo(180) },
             { _id: u(6), role: 'student', name: 'Sadia Islam', email: 'sadia@example.com', phone: '01700-000010', location: 'Dhaka', image: avatar('SI', '#9333ea'), createdAt: daysAgo(20) },
         ],
         courses: [
@@ -96,11 +96,20 @@ const createSeed = (): DemoDb => {
             { _id: seedId('f1', 4), user: u(3), advocate: ADVOCATE, caseDetails: 'Inheritance and division of family property among siblings.', status: 'pending', amount: 2500, paymentStatus: 'pending', createdAt: daysAgo(1) },
             { _id: seedId('f1', 5), user: u(4), advocate: ADVOCATE, caseDetails: 'Help with marriage registration and an affidavit.', status: 'completed', amount: 2500, paymentStatus: 'paid', createdAt: daysAgo(35) },
             { _id: seedId('f1', 6), user: u(5), advocate: ADVOCATE, caseDetails: 'Property purchase: verify ownership before payment.', status: 'cancelled', amount: 2500, paymentStatus: 'pending', createdAt: daysAgo(20) },
+            { _id: seedId('f1', 7), user: u(5), advocate: ADVOCATE, caseDetails: 'Reviewing a partnership agreement for a small business.', status: 'completed', amount: 3500, paymentStatus: 'paid', createdAt: daysAgo(160) },
+            { _id: seedId('f1', 8), user: u(3), advocate: ADVOCATE, caseDetails: 'Correcting an ownership error in a land record (khatian).', status: 'completed', amount: 4000, paymentStatus: 'paid', createdAt: daysAgo(130) },
+            { _id: seedId('f1', 9), user: u(4), advocate: ADVOCATE, caseDetails: 'Guardianship application for a minor.', status: 'completed', amount: 3000, paymentStatus: 'paid', createdAt: daysAgo(100) },
+            { _id: seedId('f1', 10), user: u(3), advocate: ADVOCATE, caseDetails: 'Drafting and registering a sale deed for a flat.', status: 'completed', amount: 5000, paymentStatus: 'paid', createdAt: daysAgo(70) },
+            { _id: seedId('f1', 11), user: u(5), advocate: ADVOCATE, caseDetails: 'Legal notice to a tenant for unpaid rent.', status: 'active', amount: 3500, paymentStatus: 'paid', createdAt: daysAgo(8) },
+            { _id: seedId('f1', 12), user: u(4), advocate: ADVOCATE, caseDetails: 'Consultation on maintenance after separation.', status: 'pending', amount: 2500, paymentStatus: 'pending', createdAt: daysAgo(3) },
         ],
         withdrawals: [
             { _id: seedId('b1', 1), advocate: ADVOCATE, amount: 1500, method: 'bKash', accountNumber: '01700-000003', status: 'pending', createdAt: daysAgo(1) },
             { _id: seedId('b1', 2), advocate: u(1), amount: 3000, method: 'Bank Transfer', accountNumber: 'DEMO-ACC-002', status: 'pending', createdAt: daysAgo(3) },
             { _id: seedId('b1', 3), advocate: ADVOCATE, amount: 4000, method: 'Nagad', accountNumber: '01700-000003', status: 'completed', createdAt: daysAgo(25) },
+            { _id: seedId('b1', 4), advocate: ADVOCATE, amount: 4000, method: 'bKash', accountNumber: '01700-000003', status: 'completed', createdAt: daysAgo(55) },
+            { _id: seedId('b1', 5), advocate: ADVOCATE, amount: 2000, method: 'Rocket', accountNumber: '01700-000003', status: 'rejected', createdAt: daysAgo(60) },
+            { _id: seedId('b1', 6), advocate: ADVOCATE, amount: 6000, method: 'Bank Transfer', accountNumber: 'DEMO-ACC-001', status: 'completed', createdAt: daysAgo(90) },
         ],
     };
 };
@@ -185,7 +194,7 @@ const handle = (db: DemoDb, method: string, path: string, body: Row): unknown =>
     if (path === '/advocates/profile') {
         if (!me || me.role !== 'advocate') throw new DemoError(403, 'Not authorized as an advocate');
         if (method === 'PUT') {
-            for (const key of ['name', 'phone', 'location', 'experience', 'workplace', 'serviceFee']) {
+            for (const key of ['name', 'phone', 'location', 'experience', 'workplace', 'serviceFee', 'expertise', 'details']) {
                 if (body[key] !== undefined) me[key] = body[key];
             }
         }
