@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Briefcase, User as UserIcon, Settings, DollarSign, CheckCircle, Clock, CreditCard, PieChart as PieChartIcon, Activity } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import CaseProgress from './CaseProgress';
+import { formatCaseDate as formatDate, progressPercent } from '../utils/caseProgress';
 
 const STATUS_COLORS: Record<string, string> = {
     pending: '#F59E0B',
@@ -16,9 +18,6 @@ const STATUS_BADGES: Record<string, string> = {
     completed: 'bg-green-100 text-green-800',
     cancelled: 'bg-red-100 text-red-800',
 };
-
-const formatDate = (value?: string) =>
-    value ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
 const sumAmounts = (rows: any[]) => rows.reduce((total, row) => total + row.amount, 0);
 
@@ -46,6 +45,7 @@ const AdvocateDashboard = () => {
     // Case list filters
     const [caseSearch, setCaseSearch] = useState('');
     const [caseStatus, setCaseStatus] = useState('all');
+    const [openCaseId, setOpenCaseId] = useState('');
     
     // Withdrawal form state
     const [withdrawAmount, setWithdrawAmount] = useState('');
@@ -101,15 +101,19 @@ const AdvocateDashboard = () => {
         fetchDashboardData();
     }, []);
 
+    const refreshCases = async () => {
+        const { token } = JSON.parse(localStorage.getItem('userInfo') || '{}');
+        const { data } = await axios.get('http://localhost:5000/api/hirings/advocate', { headers: { Authorization: `Bearer ${token}` } });
+        setHirings(data);
+    };
+
     const handleStatusUpdate = async (id: string, status: string) => {
         try {
             const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
             const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
             
             await axios.put(`http://localhost:5000/api/hirings/${id}/status`, { status }, config);
-            
-            const { data } = await axios.get('http://localhost:5000/api/hirings/advocate', config);
-            setHirings(data);
+                        await refreshCases();
         } catch (err) {
             console.error("Failed to update status", err);
         }
@@ -308,7 +312,7 @@ const AdvocateDashboard = () => {
                                             <span className={`px-2 py-1 text-xs rounded-full font-medium ${STATUS_BADGES[hiring.status] || 'bg-gray-100 text-gray-600'}`}>
                                                 {hiring.status.toUpperCase()}
                                             </span>
-                                            <p className="text-xs text-gray-500 mt-2">{formatDate(hiring.createdAt)}</p>
+                                            <p className="text-xs text-gray-500 mt-2">{hiring.status === 'active' && `${progressPercent(hiring)}% done · `}{formatDate(hiring.createdAt)}</p>
                                         </div>
                                     </li>
                                 ))}
@@ -334,7 +338,7 @@ const AdvocateDashboard = () => {
                                 </select>
                             </div>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto [container-type:inline-size]">
                             <table className="w-full">
                                 <thead className="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     <tr>
@@ -343,13 +347,15 @@ const AdvocateDashboard = () => {
                                         <th className="px-6 py-4">Required Service</th>
                                         <th className="px-6 py-4">Fee (৳)</th>
                                         <th className="px-6 py-4">Job Status</th>
+                                        <th className="px-6 py-4">Progress</th>
                                         <th className="px-6 py-4">Payment</th>
                                         <th className="px-6 py-4 whitespace-nowrap">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-200">
                                     {visibleCases.map(hiring => (
-                                        <tr key={hiring._id} className="hover:bg-gray-50">
+                                        <React.Fragment key={hiring._id}>
+                                        <tr className="hover:bg-gray-50">
                                             <td className="px-6 py-4">
                                                 <div className="font-medium text-gray-900">{hiring.user?.name || 'Unknown'}</div>
                                                 <div className="text-xs text-gray-500">{hiring.user?.phone}</div>
@@ -365,6 +371,16 @@ const AdvocateDashboard = () => {
                                                 <span className={`px-2 py-1 text-xs rounded-full font-medium ${STATUS_BADGES[hiring.status] || 'bg-gray-100 text-gray-600'}`}>
                                                     {hiring.status.toUpperCase()}
                                                 </span>
+                                            </td>
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                {hiring.status !== 'cancelled' && <div className="text-sm font-bold text-gray-900">{progressPercent(hiring)}%</div>}
+                                                <button
+                                                    onClick={() => setOpenCaseId(openCaseId === hiring._id ? '' : hiring._id)}
+                                                    aria-expanded={openCaseId === hiring._id}
+                                                    className="text-sm font-medium text-blue-600 hover:text-blue-800"
+                                                >
+                                                    {openCaseId === hiring._id ? 'Close' : hiring.status === 'active' ? 'Update' : 'View'}
+                                                </button>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <span className={`px-2 py-1 text-xs rounded-full font-medium ${hiring.paymentStatus === 'paid' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
@@ -384,10 +400,21 @@ const AdvocateDashboard = () => {
                                                 </select>
                                             </td>
                                         </tr>
+                                        {openCaseId === hiring._id && (
+                                            <tr>
+                                                <td colSpan={8} className="p-0 bg-gray-50">
+                                                    {/* As wide as the visible area, so it stays readable when the table scrolls sideways */}
+                                                    <div className="sticky left-0 w-[100cqw] px-6 py-5">
+                                                        <CaseProgress hiring={hiring} onUpdated={refreshCases} />
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        )}
+                                        </React.Fragment>
                                     ))}
                                     {visibleCases.length === 0 && (
                                         <tr>
-                                            <td colSpan={7} className="px-6 py-8 text-center text-gray-500 text-sm">
+                                            <td colSpan={8} className="px-6 py-8 text-center text-gray-500 text-sm">
                                                 No clients or cases found.
                                             </td>
                                         </tr>

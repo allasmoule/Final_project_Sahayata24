@@ -8,9 +8,10 @@
  * shows as active for the user). Real logins are never intercepted.
  */
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { UPDATE_STEPS } from './caseProgress';
 
 const API_BASE = 'http://localhost:5000/api';
-const DB_KEY = 'demoDb.v3';
+const DB_KEY = 'demoDb.v4';
 const DAY = 86400000;
 
 type Row = Record<string, any>;
@@ -57,6 +58,9 @@ const createSeed = (): DemoDb => {
     const daysAgo = (n: number) => new Date(now - n * DAY).toISOString();
     const u = (n: number) => seedId('a1', n);
     const c = (n: number) => seedId('c1', n);
+    const progress = (stage: string, note: string, ago: number, nextInDays?: number) => ({
+        _id: newId(), stage, note, createdAt: daysAgo(ago), nextDate: nextInDays && daysAgo(-nextInDays),
+    });
 
     return {
         users: [
@@ -90,17 +94,17 @@ const createSeed = (): DemoDb => {
             { _id: seedId('e1', 3), code: 'OLD50', discountPercentage: 50, discountAmount: 0, usageLimit: 10, usedCount: 10, isActive: true, expiryDate: daysAgo(15), createdAt: daysAgo(90) },
         ],
         hirings: [
-            { _id: seedId('f1', 1), user: USER, advocate: ADVOCATE, caseDetails: 'Land boundary dispute with a neighbour; need the deed and mutation papers checked.', status: 'active', amount: 2500, paymentStatus: 'paid', createdAt: daysAgo(14) },
-            { _id: seedId('f1', 2), user: USER, advocate: u(1), caseDetails: 'Advice on filing a general diary (GD) and the next legal steps.', status: 'completed', amount: 4000, paymentStatus: 'paid', createdAt: daysAgo(40) },
+            { _id: seedId('f1', 1), user: USER, advocate: ADVOCATE, caseDetails: 'Land boundary dispute with a neighbour; need the deed and mutation papers checked.', status: 'active', amount: 2500, paymentStatus: 'paid', createdAt: daysAgo(14), progressUpdates: [progress('accepted', 'Case accepted. Please bring the original deed and mutation papers.', 13), progress('documents', 'Deed and mutation papers checked. One survey map is still needed.', 9), progress('filed', 'Legal notice sent to the neighbour. Waiting for the reply.', 3, 7)] },
+            { _id: seedId('f1', 2), user: USER, advocate: u(1), caseDetails: 'Advice on filing a general diary (GD) and the next legal steps.', status: 'completed', amount: 4000, paymentStatus: 'paid', createdAt: daysAgo(40), progressUpdates: [progress('accepted', 'Case accepted.', 39), progress('documents', 'Reviewed the incident details and prepared the GD draft.', 38), progress('filed', 'GD filed at the police station. Copy handed over.', 36)] },
             { _id: seedId('f1', 3), user: USER, advocate: u(2), caseDetails: 'Review of a shop rental agreement before signing.', status: 'pending', amount: 5000, paymentStatus: 'pending', createdAt: daysAgo(2) },
             { _id: seedId('f1', 4), user: u(3), advocate: ADVOCATE, caseDetails: 'Inheritance and division of family property among siblings.', status: 'pending', amount: 2500, paymentStatus: 'pending', createdAt: daysAgo(1) },
-            { _id: seedId('f1', 5), user: u(4), advocate: ADVOCATE, caseDetails: 'Help with marriage registration and an affidavit.', status: 'completed', amount: 2500, paymentStatus: 'paid', createdAt: daysAgo(35) },
+            { _id: seedId('f1', 5), user: u(4), advocate: ADVOCATE, caseDetails: 'Help with marriage registration and an affidavit.', status: 'completed', amount: 2500, paymentStatus: 'paid', createdAt: daysAgo(35), progressUpdates: [progress('accepted', 'Case accepted.', 34), progress('documents', 'Affidavit drafted and checked.', 32), progress('filed', 'Marriage registration submitted.', 29)] },
             { _id: seedId('f1', 6), user: u(5), advocate: ADVOCATE, caseDetails: 'Property purchase: verify ownership before payment.', status: 'cancelled', amount: 2500, paymentStatus: 'pending', createdAt: daysAgo(20) },
-            { _id: seedId('f1', 7), user: u(5), advocate: ADVOCATE, caseDetails: 'Reviewing a partnership agreement for a small business.', status: 'completed', amount: 3500, paymentStatus: 'paid', createdAt: daysAgo(160) },
-            { _id: seedId('f1', 8), user: u(3), advocate: ADVOCATE, caseDetails: 'Correcting an ownership error in a land record (khatian).', status: 'completed', amount: 4000, paymentStatus: 'paid', createdAt: daysAgo(130) },
-            { _id: seedId('f1', 9), user: u(4), advocate: ADVOCATE, caseDetails: 'Guardianship application for a minor.', status: 'completed', amount: 3000, paymentStatus: 'paid', createdAt: daysAgo(100) },
-            { _id: seedId('f1', 10), user: u(3), advocate: ADVOCATE, caseDetails: 'Drafting and registering a sale deed for a flat.', status: 'completed', amount: 5000, paymentStatus: 'paid', createdAt: daysAgo(70) },
-            { _id: seedId('f1', 11), user: u(5), advocate: ADVOCATE, caseDetails: 'Legal notice to a tenant for unpaid rent.', status: 'active', amount: 3500, paymentStatus: 'paid', createdAt: daysAgo(8) },
+            { _id: seedId('f1', 7), user: u(5), advocate: ADVOCATE, caseDetails: 'Reviewing a partnership agreement for a small business.', status: 'completed', amount: 3500, paymentStatus: 'paid', createdAt: daysAgo(160), progressUpdates: [progress('documents', 'Partnership agreement reviewed and corrections shared.', 155)] },
+            { _id: seedId('f1', 8), user: u(3), advocate: ADVOCATE, caseDetails: 'Correcting an ownership error in a land record (khatian).', status: 'completed', amount: 4000, paymentStatus: 'paid', createdAt: daysAgo(130), progressUpdates: [progress('documents', 'Land records collected and checked.', 125), progress('filed', 'Correction application filed.', 118), progress('hearing', 'Hearing held at the land office.', 105)] },
+            { _id: seedId('f1', 9), user: u(4), advocate: ADVOCATE, caseDetails: 'Guardianship application for a minor.', status: 'completed', amount: 3000, paymentStatus: 'paid', createdAt: daysAgo(100), progressUpdates: [progress('filed', 'Guardianship application filed.', 94), progress('hearing', 'Hearing finished; order received.', 80)] },
+            { _id: seedId('f1', 10), user: u(3), advocate: ADVOCATE, caseDetails: 'Drafting and registering a sale deed for a flat.', status: 'completed', amount: 5000, paymentStatus: 'paid', createdAt: daysAgo(70), progressUpdates: [progress('documents', 'Ownership papers verified.', 66), progress('filed', 'Sale deed registered.', 58)] },
+            { _id: seedId('f1', 11), user: u(5), advocate: ADVOCATE, caseDetails: 'Legal notice to a tenant for unpaid rent.', status: 'active', amount: 3500, paymentStatus: 'paid', createdAt: daysAgo(8), progressUpdates: [progress('accepted', 'Case accepted.', 7), progress('documents', 'Rental agreement and unpaid rent records are being checked.', 4, 5)] },
             { _id: seedId('f1', 12), user: u(4), advocate: ADVOCATE, caseDetails: 'Consultation on maintenance after separation.', status: 'pending', amount: 2500, paymentStatus: 'pending', createdAt: daysAgo(3) },
         ],
         somjhota: [
@@ -310,6 +314,20 @@ const handle = (db: DemoDb, method: string, path: string, body: Row): unknown =>
             status: 'pending',
             paymentStatus: 'pending',
         });
+    }
+    if (resource === 'hirings' && method === 'POST' && action === 'progress') {
+        const hiring = find('hirings', id, 'Hiring');
+        const note = String(body.note || '').trim();
+        if (hiring.advocate !== meId) throw new DemoError(403, 'Not authorized to update this hiring');
+        if (hiring.status !== 'active') throw new DemoError(400, 'Progress can only be added to active cases');
+        if (!UPDATE_STEPS.some((step) => step.key === body.stage) || !note || note.length > 1000) {
+            throw new DemoError(400, 'A valid step and an update of up to 1000 characters are required');
+        }
+        hiring.progressUpdates = [
+            ...(hiring.progressUpdates || []),
+            { _id: newId(), stage: body.stage, note, nextDate: body.nextDate || undefined, createdAt: new Date().toISOString() },
+        ];
+        return hiring;
     }
     if (resource === 'hirings' && method === 'PUT') {
         const hiring = find('hirings', id, 'Hiring');

@@ -1,5 +1,5 @@
 import express from 'express';
-import Hiring from '../models/Hiring.js';
+import Hiring, { PROGRESS_STAGES } from '../models/Hiring.js';
 import User from '../models/User.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
@@ -108,6 +108,44 @@ router.put('/:id/status', protect, async (req, res) => {
         hiring.status = status;
         const updatedHiring = await hiring.save();
         res.json(updatedHiring);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server Error' });
+    }
+});
+
+// @route   POST /api/hirings/:id/progress
+// @desc    Add a progress update that the client can see
+// @access  Private (Advocate)
+router.post('/:id/progress', protect, async (req, res) => {
+    try {
+        const { stage, nextDate } = req.body;
+        const note = String(req.body.note || '').trim();
+        const hiring = await Hiring.findById(req.params.id);
+
+        if (!hiring) {
+            return res.status(404).json({ message: 'Hiring not found' });
+        }
+
+        if (hiring.advocate.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: 'Not authorized to update this hiring' });
+        }
+
+        if (hiring.status !== 'active') {
+            return res.status(400).json({ message: 'Progress can only be added to active cases' });
+        }
+
+        if (!PROGRESS_STAGES.includes(stage) || !note || note.length > 1000) {
+            return res.status(400).json({ message: 'A valid step and an update of up to 1000 characters are required' });
+        }
+
+        if (nextDate && Number.isNaN(Date.parse(nextDate))) {
+            return res.status(400).json({ message: 'Invalid next date' });
+        }
+
+        hiring.progressUpdates.push({ stage, note, nextDate: nextDate || undefined });
+        const updatedHiring = await hiring.save();
+        res.status(201).json(updatedHiring);
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server Error' });

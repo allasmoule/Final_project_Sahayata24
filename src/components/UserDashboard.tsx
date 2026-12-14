@@ -3,6 +3,8 @@ import axios from 'axios';
 import { User, Shield, CreditCard, CheckCircle, PieChart as PieChartIcon, Activity, Scale } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import UserSomjhota from './UserSomjhota';
+import CaseProgress from './CaseProgress';
+import { formatCaseDate } from '../utils/caseProgress';
 
 const UserDashboard = () => {
     const [hirings, setHirings] = useState<any[]>([]);
@@ -64,6 +66,7 @@ const UserDashboard = () => {
     }));
     const COLORS = ['#F59E0B', '#3B82F6', '#10B981', '#EF4444'];
 
+    const activeHirings = hirings.filter(h => h.status === 'active');
     const totalPaid = hirings.filter(h => h.paymentStatus === 'paid').reduce((a, b) => a + b.amount, 0);
 
     return (
@@ -115,13 +118,28 @@ const UserDashboard = () => {
                             </div>
                             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                                 <p className="text-gray-500 text-sm">Active Cases</p>
-                                <p className="text-3xl font-bold text-green-600 mt-1">{hirings.filter(h => h.status === 'active').length}</p>
+                                <p className="text-3xl font-bold text-green-600 mt-1">{activeHirings.length}</p>
                             </div>
                             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                                 <p className="text-gray-500 text-sm">Amount Spent</p>
                                 <p className="text-3xl font-bold text-purple-600 mt-1">৳{totalPaid}</p>
                             </div>
                         </div>
+
+                        {activeHirings.length > 0 && (
+                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8">
+                                <h3 className="text-lg font-bold text-gray-900 mb-4">Case Progress</h3>
+                                <div className="space-y-8">
+                                    {activeHirings.map(hiring => (
+                                        <div key={hiring._id}>
+                                            <p className="font-medium text-gray-900">{hiring.caseDetails}</p>
+                                            <p className="text-sm text-gray-500 mb-3">{hiring.advocate?.name || 'Advocate'} · {formatCaseDate(hiring.createdAt)}</p>
+                                            <CaseProgress hiring={hiring} />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
                             <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center"><PieChartIcon className="mr-2" /> Hiring Status Breakdown</h3>
@@ -186,7 +204,10 @@ const UserDashboard = () => {
                                             <div className="bg-gray-50 p-3 rounded mt-3 mb-4 text-sm text-gray-700">
                                                 <span className="font-semibold text-gray-900">Your Query / Case: </span>
                                                 {hiring.caseDetails}
+                                                <p className="text-xs text-gray-500 mt-1">Requested on {formatCaseDate(hiring.createdAt)}</p>
                                             </div>
+
+                                            <div className="mb-5"><CaseProgress hiring={hiring} /></div>
 
                                             <div className="flex flex-wrap gap-4 items-center justify-between border-t border-gray-100 pt-4">
                                                 <div className="text-sm font-medium">
